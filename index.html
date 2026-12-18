@@ -139,7 +139,7 @@ POST /api/group_csv  (ข้อความ CSV, หัวคอลัมน์�
     <li><b>age</b> ปีเต็ม · <b>age_days</b> จำเป็นเมื่ออายุ 0 ปี · <b>sex</b> 1 ชาย 2 หญิง</li>
     <li><b>discht</b> 1 With approval, 2 Against advice, 3 Escape, 4 Transfer, 5 Other, 8 Dead autopsy, 9 Dead no autopsy</li>
     <li><b>admwt</b> น้ำหนักแรกรับ (กก.) จำเป็นเมื่ออายุไม่ถึง 28 วัน</li>
-    <li><b>los_days</b> (หรือ <b>los</b>) จำนวนวันนอนเต็ม 24 ชม. · <b>los_hours</b> ส่วนที่ไม่ถึง 24 ชม. เช่น "13:30" (นอนไม่ถึง 24 ชม. ให้ los_days = 0)</li>
+    <li><b>los_days</b> (หรือ <b>los</b>) จำนวนวันนอนเต็ม 24 ชม. · <b>los_hours</b> ส่วนที่ไม่ถึง 24 ชม. เช่น "13:30" หรือ 4 หลัก "1330" (1–2 หลัก = ชั่วโมงเต็ม, ทศนิยม "13.5" = ชั่วโมง, 3 หลักเช่น "930" ไม่รับ ให้ส่ง "0930") · นอนไม่ถึง 24 ชม. ให้ los_days = 0</li>
   </ul>
   </div>
 </section>

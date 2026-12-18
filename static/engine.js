@@ -17,6 +17,8 @@
  */
 (function (g) {
   const STATUS = "ค่าจาก myTDS ยังไม่ได้ตรวจเทียบกับโปรแกรม TDS (unverified)";
+  const LOSHR_NOTE = "LOSHr is not a readable time: send hh:mm (09:30) or 4 digits (0930); " +
+    "1-2 digits are whole hours and a decimal is hours (13.5).";
 
   // ------------------------------------------------------------------ Python exceptions
 
@@ -498,20 +500,29 @@
     return BigInt(r);
   }
 
+  // grouper._hhmm_digits: LOSHr typed as digits only, read as the web form reads it (PATT Q77, 2026-12-18):
+  // 1-2 digits whole hours, 4 digits hhmm, 3 or 5+ digits "bad" (930 could be 9:30 or 93:0).
+  function _hhmmDigits(s) {                // s: ASCII digits
+    if (s.length <= 2) return BigInt(s) * 60n;
+    if (s.length === 4 && BigInt(s.slice(2)) < 60n) return BigInt(s.slice(0, 2)) * 60n + BigInt(s.slice(2));
+    return "bad";
+  }
+
   function _minutes(hours) {               // BigInt | "bad"
     if (hours === null || (typeof hours === "string" && !pyStrip(hours))) return 0n;
     if (typeof hours === "boolean") return hours ? 60n : 0n;
     if (typeof hours === "number") {
-      if (isPyInt(hours)) return hours >= 0 ? BigInt(hours) * 60n : "bad";
-      return hours >= 0 ? roundHalfEven(hours * 60) : "bad";
+      if (!Number.isFinite(hours) || hours < 0) return "bad";
+      if (Number.isInteger(hours)) return _hhmmDigits(BigInt(hours).toString());
+      return roundHalfEven(hours * 60);
     }
     if (typeof hours !== "string") return "bad";       // str() of a list or dict never parses
     const s = pyStrip(hours);
     const i = s.indexOf(":");
     if (i < 0) {
-      const f = pyFloatStr(s);
-      if (f === null) return "bad";
-      return f >= 0 ? roundHalfEven(f * 60) : "bad";
+      if (/^[0-9]+$/.test(s)) return _hhmmDigits(s);
+      if (/^(?:[0-9]*\.[0-9]+|[0-9]+\.)$/.test(s)) return roundHalfEven(Number.parseFloat(s) * 60);   // "13.5" = 13 h 30 min
+      return "bad";
     }
     const h = s.slice(0, i), m = s.slice(i + 1);
     if (pyIsDigit(h) && pyIsDigit(m) && pyIntDigits(m) < 60n) return pyIntDigits(h) * 60n + pyIntDigits(m);
@@ -764,6 +775,7 @@
     const d = _int(days);
     const m = _minutes(hours);
     if (d === null && (hours === null || m === 0n)) return [null, null];
+    if (m === "bad") out.input_notes.push(LOSHR_NOTE);
     if (d === "bad" || m === "bad" || leave === "bad" || leave < 0n) return [null, null];
     const minutes = (d === null ? 0n : d) * 1440n + m - leave * 1440n;
     if (minutes < 0n) return [null, null];
