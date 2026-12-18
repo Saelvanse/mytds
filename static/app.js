@@ -8,6 +8,8 @@ const MODE = window.MYTDS_MODE || "server";
 const OFFLINE = MODE !== "server";
 document.body.classList.add("mode-" + MODE);
 if (OFFLINE) document.body.classList.add("mode-offline");
+const nojs = document.getElementById("nojs");   // the page says "not working" until this script runs
+if (nojs) nojs.remove();
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -103,7 +105,8 @@ function showHealth(h) {
     showAbout();
 }
 
-if (OFFLINE) loadEngine(); else health();
+// "หา DRG" starts disabled in the HTML, so a page whose scripts are blocked cannot send the form anywhere
+if (OFFLINE) loadEngine(); else { $("#go").disabled = false; health(); }
 
 // ---------------------------------------------------------------- one case
 function caseFromForm() {
