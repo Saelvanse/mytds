@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#155e75">
+<meta name="color-scheme" content="light">
+<title>myTDS</title>
+<link rel="icon" href="static/mytds.ico" sizes="any">
+<link rel="icon" type="image/png" href="static/icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="static/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="myTDS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="static/icons/icon-192.png" alt="" class="logo">
+    <div>
+      <div class="name">myTDS</div>
+      <div class="sub">Thai DRG 6.3.3 Grouper · เขียนจากคู่มือ สรท.</div>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="one" role="tab">ทีละเคส</button>
+    <button class="tab" data-tab="many" role="tab">หลายเคส (CSV)</button>
+    <button class="tab server-only" data-tab="api" role="tab">สำหรับ AI (API)</button>
+    <button class="tab" data-tab="about" role="tab">เกี่ยวกับ</button>
+  </nav>
+</header>
+
+<div id="banner" class="banner warn">⚠️ ผลจาก myTDS <b>ยังไม่ได้ตรวจเทียบ</b>กับโปรแกรม TDS ทีละเคส — ยังไม่ควรใช้เบิกจ่ายจริง</div>
+<div id="health" class="banner info hidden"></div>
+
+<main>
+<section id="tab-one" class="panel active">
+  <div class="layout">
+  <form id="caseform" class="card" autocomplete="off">
+    <div class="zone zone-general">
+      <h2 class="zone-title"><span class="zone-tag">1</span>ข้อมูลทั่วไป</h2>
+      <div class="fields">
+        <label>Age<input name="age" inputmode="numeric"><small>ปี</small></label>
+        <label>Age-Day<input name="age_days" inputmode="numeric"><small>วัน (อายุ 0 ปี)</small></label>
+        <label>Sex<input name="sex" inputmode="numeric" maxlength="1"><small>1 ชาย · 2 หญิง</small></label>
+        <label>Disc Type<input name="discht" inputmode="numeric" maxlength="1"><small>1,2,3,4,5,8,9</small></label>
+        <label>Adm Wt<input name="admwt" inputmode="decimal"><small>กก.</small></label>
+        <label>LOSD<input name="los_days" inputmode="numeric"><small>วัน</small></label>
+        <label>LOSHr<input name="los_hours" placeholder="00:00" inputmode="numeric" maxlength="5"><small>ชม:นาที</small></label>
+      </div>
+    </div>
+
+    <div class="zone zone-dx">
+      <h2 class="zone-title"><span class="zone-tag">2</span>ICD-10 การวินิจฉัย <span class="hint-inline">ใส่จุดหรือไม่ก็ได้</span></h2>
+      <label class="pdx">PDx<input name="pdx" class="code" autocapitalize="characters" spellcheck="false"></label>
+      <div class="grid" id="sdxgrid"></div>
+      <button type="button" class="more" data-grid="sdxgrid">แสดง SDx ทั้งหมด 12 ช่อง</button>
+    </div>
+
+    <div class="zone zone-px">
+      <h2 class="zone-title"><span class="zone-tag">3</span>ICD-9-CM หัตถการ <span class="hint-inline">extension เช่น 8622+21</span></h2>
+      <div class="grid" id="procgrid"></div>
+      <button type="button" class="more" data-grid="procgrid">แสดง Proc ทั้งหมด 20 ช่อง</button>
+    </div>
+
+    <div class="actions">
+      <button type="submit" class="primary" id="go">หา DRG</button>
+      <button type="button" id="clear">ล้างข้อมูล</button>
+    </div>
+  </form>
+
+  <section class="card result" id="result" aria-live="polite">
+    <h2 class="card-title">ผลการหา DRG</h2>
+    <div class="drg-main">
+      <div class="drg-code"><span>DRG</span><b id="o_drg">-</b></div>
+      <div class="drg-name" id="o_name"></div>
+    </div>
+    <div class="adj"><span>Adjusted RW</span><b id="o_adjrw">-</b></div>
+    <div class="out">
+      <div><span>MDC</span><b id="o_mdc">-</b></div>
+      <div><span>RW</span><b id="o_rw">-</b></div>
+      <div><span>WtLOS</span><b id="o_wtlos">-</b></div>
+      <div><span>OT</span><b id="o_ot">-</b></div>
+      <div class="state"><span>Error</span><b id="o_err">-</b></div>
+      <div class="state"><span>Warning</span><b id="o_warn">-</b></div>
+    </div>
+    <div id="o_msg" class="msg"></div>
+    <details id="detail">
+      <summary>รายละเอียดการหา DRG</summary>
+      <pre id="o_detail"></pre>
+      <div id="o_inferred"></div>
+    </details>
+  </section>
+  </div>
+</section>
+
+<section id="tab-many" class="panel">
+  <div class="card">
+    <h2 class="card-title">หาหลายเคสพร้อมกัน</h2>
+    <p>วางข้อความ CSV หรือเลือกไฟล์ .csv (แถวแรกเป็นหัวคอลัมน์) แล้วกด <b>หา DRG ทั้งหมด</b></p>
+    <p class="hint">คอลัมน์: <code>id, pdx, sdx, proc, age, age_days, sex, discht, admwt, los_days, los_hours</code>
+       — ใส่ SDx/Proc หลายรหัสในช่องเดียวโดยคั่นด้วยเว้นวรรคหรือ ; หรือใช้คอลัมน์ <code>sdx1..sdx12</code>,
+       <code>proc1..proc20</code></p>
+    <div class="actions wrap">
+      <label class="file"><input type="file" id="csvfile" accept=".csv,text/csv">เลือกไฟล์ .csv</label>
+      <button type="button" id="sample">ใส่ตัวอย่าง</button>
+      <button type="button" id="runcsv" class="primary">หา DRG ทั้งหมด</button>
+      <button type="button" id="dlcsv" disabled>ดาวน์โหลดผล (.csv)</button>
+    </div>
+    <textarea id="csvin" spellcheck="false" placeholder="id,pdx,sdx,proc,age,age_days,sex,discht,admwt,los_days,los_hours"></textarea>
+    <div id="csvout"></div>
+  </div>
+</section>
+
+<section id="tab-api" class="panel server-only">
+  <div class="card">
+  <h2 class="card-title">ให้ AI หรือโปรแกรมอื่นเรียกใช้ myTDS</h2>
+  <p>myTDS เปิดรับเฉพาะเครื่องนี้ (127.0.0.1) ที่พอร์ต <b>8770</b> ไม่ส่งข้อมูลออกนอกเครื่อง และไม่เก็บข้อมูลเคสไว้</p>
+  <h3>1) ส่งทีละเคสเป็น JSON</h3>
+<pre>POST http://127.0.0.1:8770/api/group
+Content-Type: application/json
+
+{"pdx": "K581", "sdx": ["E119", "I10"], "proc": [],
+ "age": 56, "age_days": null, "sex": 2, "discht": 2, "admwt": null,
+ "los_days": 2, "los_hours": "00:00"}</pre>
+  <p>ได้กลับมา: <code>drg, drg_name, mdc, dc, pcl, rw, adjrw, wtlos, ot, error, warning, resolved, message, detail</code>
+     ถ้า <code>resolved</code> เป็น <code>false</code> แปลว่า myTDS ยังคำนวณเคสนี้ไม่ได้ (จะไม่เดา DRG ให้)</p>
+  <h3>2) ส่งหลายเคส</h3>
+<pre>POST /api/group      {"cases": [ {...}, {...} ]}
+POST /api/group_csv  (ข้อความ CSV, หัวคอลัมน์เหมือนแท็บ "หลายเคส")</pre>
+  <h3>3) บรรทัดคำสั่ง (ไม่ต้องเปิดแอป)</h3>
+<pre>C:\Python314\python.exe -m mytds.cli cases.csv results.csv      (รันในโฟลเดอร์ D:\myTDS)</pre>
+  <h3>ความหมายของช่อง</h3>
+  <ul>
+    <li><b>pdx</b> ICD-10 หนึ่งรหัส (ใส่จุดหรือไม่ก็ได้) · <b>sdx</b> ไม่เกิน 12 · <b>proc</b> ICD-9-CM ไม่เกิน 20 (ใส่ extension แบบ <code>8622+21</code> ได้)</li>
+    <li><b>age</b> ปีเต็ม · <b>age_days</b> จำเป็นเมื่ออายุ 0 ปี · <b>sex</b> 1 ชาย 2 หญิง</li>
+    <li><b>discht</b> 1 With approval, 2 Against advice, 3 Escape, 4 Transfer, 5 Other, 8 Dead autopsy, 9 Dead no autopsy</li>
+    <li><b>admwt</b> น้ำหนักแรกรับ (กก.) จำเป็นเมื่ออายุไม่ถึง 28 วัน</li>
+    <li><b>los_days</b> (หรือ <b>los</b>) จำนวนวันนอนเต็ม 24 ชม. · <b>los_hours</b> ส่วนที่ไม่ถึง 24 ชม. เช่น "13:30" (นอนไม่ถึง 24 ชม. ให้ los_days = 0)</li>
+  </ul>
+  </div>
+</section>
+
+<section id="tab-about" class="panel">
+  <div class="card about">
+    <h2 class="card-title">เกี่ยวกับ myTDS</h2>
+    <p><b>myTDS</b> คือโปรแกรมหา DRG และค่า RW / AdjRW ตามกลุ่มวินิจฉัยโรคร่วมไทย (Thai DRG) ฉบับ 6.3.3
+       เขียนขึ้นใหม่จากคู่มือที่ สรท. เผยแพร่ (เล่ม 1 และเล่ม 2) และตารางข้อมูลของโปรแกรม TDS</p>
+    <p class="warnbox">⚠️ <b>ยังไม่ได้ตรวจเทียบกับโปรแกรม TDS ทีละเคส</b> ผลอาจไม่ตรงกับ TDS ในบางกรณี
+       ห้ามใช้แทน TDS เพื่อเบิกจ่ายจริง ใช้เพื่อการศึกษาและตรวจสอบเบื้องต้นเท่านั้น</p>
+    <ul>
+      <li>myTDS <b>ไม่ใช่โปรแกรมทางการของ สรท. (TCMC)</b> และไม่ได้รับการรับรองจาก สรท. หรือกองทุนใด ๆ</li>
+      <li>ข้อมูลที่กรอกไม่ถูกส่งออกไปไหน และไม่ถูกเก็บไว้</li>
+      <li class="offline-only">ทำงานได้โดยไม่ต้องต่ออินเทอร์เน็ต: ตัวคำนวณและตารางทั้งหมดอยู่ในเครื่องแล้ว</li>
+      <li>กฎที่คู่มือเขียนไม่ชัด โปรแกรมจะบอกไว้ใน "รายละเอียดการหา DRG" ของแต่ละเคส</li>
+    </ul>
+    <div class="pwa-only">
+      <h3>ติดตั้งเป็นแอปบนมือถือ</h3>
+      <ul>
+        <li><b>Android (Chrome):</b> แตะเมนู ⋮ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"</li>
+        <li><b>iPhone / iPad (Safari):</b> แตะปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</li>
+        <li>เปิดครั้งแรกขณะต่อเน็ตหนึ่งครั้ง หลังจากนั้นเปิดจากไอคอนได้โดยไม่ต่อเน็ต</li>
+      </ul>
+    </div>
+    <div class="file-only">
+      <h3>ใช้แบบไฟล์เดียว</h3>
+      <ul>
+        <li>เก็บไฟล์นี้ไว้ในเครื่อง แล้วเปิดด้วย Chrome หรือ Edge ได้ทั้งคอมพิวเตอร์และ Android โดยไม่ต้องต่อเน็ต</li>
+      </ul>
+    </div>
+    <p class="hint" id="about_build"></p>
+  </div>
+</section>
+</main>
+<script>window.MYTDS_MODE = "pwa"; window.MYTDS_BUILT = "2026-12-18";</script>
+<script src="static/engine.js"></script>
+<script src="static/loshr.js"></script>
+<script src="static/csvio.js"></script>
+<script src="static/app.js"></script>
+</body>
+</html>
