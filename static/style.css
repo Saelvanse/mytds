@@ -43,11 +43,19 @@ body { margin: 0; font-family: var(--sans); font-size: 15px; line-height: 1.45; 
 .banner.warn { background: var(--warn-bg); color: var(--warn-ink); border-bottom: 1px solid #fedf89; }
 .banner.info { background: #eff8ff; color: #175cd3; border-bottom: 1px solid #d1e9ff; }
 .banner.bad { background: var(--bad-bg); color: var(--bad); font-weight: 600; border-bottom: 1px solid #fecdca; }
-/* #nojs: shown only if app.js never runs (e.g. a viewer that blocks scripts, such as Google Drive's).
-   app.js removes it at once; the delay keeps it from flashing while the scripts load. */
-#nojs { visibility: hidden; max-height: 0; padding: 0 16px; overflow: hidden; border: 0;
+/* #nojs: shown only if app.js never runs (a viewer that blocks scripts, such as Google Drive's).
+   app.js removes it at once; the 2 s delay keeps it from flashing while the scripts load.
+   It is pinned to the TOP of the screen so it is seen wherever the page is scrolled (PATT Q80 ก); at the
+   bottom, the Drive app's viewer put it under Android's navigation bar and its button could not be tapped. */
+#nojs { position: fixed; left: 0; right: 0; top: 0; z-index: 50; visibility: hidden;
+        padding: calc(10px + env(safe-area-inset-top)) 16px 12px; background: #b42318; color: #fff;
+        font-size: 16px; line-height: 1.5; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,.25);
         animation: nojs-show 0s linear 2s forwards; }
-@keyframes nojs-show { to { visibility: visible; max-height: none; padding: 8px 16px; } }
+#nojs a { display: block; margin: 8px auto 0; max-width: 420px; padding: 12px; border-radius: 10px;
+          background: #fff; color: #b42318; font-weight: 700; text-decoration: none; }
+@keyframes nojs-show { to { visibility: visible; } }
+/* without the script these buttons do nothing, so do not offer them */
+body:not([class*="mode-"]) .more { display: none; }
 
 main { padding: 16px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); max-width: 1240px; margin: 0 auto; }
 .panel { display: none; }
